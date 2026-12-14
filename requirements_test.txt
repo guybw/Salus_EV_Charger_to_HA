@@ -1,0 +1,4 @@
+pytest-homeassistant-custom-component==0.13.356
+pytest-timeout
+boto3>=1.34.0
+pycognito>=2024.5.1
