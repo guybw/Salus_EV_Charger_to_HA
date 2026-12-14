@@ -54,14 +54,25 @@ options page after setup.
 
 ## Installation
 
-### HACS (custom repository)
+### Marketplace (recommended)
+
+Home Assistant 2026.11 and later include the Marketplace, which replaces HACS:
+
+1. Go to **Settings** → **Marketplace**
+2. Search for "**Salus EV Charger**" and install it
+3. **Restart Home Assistant**
+
+If the search doesn't find it, add `https://github.com/guybw/Salus_EV_Charger_to_HA`
+as a **custom repository** (type: **Integration**) first, then search again.
+
+### HACS (Home Assistant 2026.10 or older)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=guybw&repository=Salus_EV_Charger_to_HA&category=integration)
 
-1. Click the badge above (or: HACS → Integrations → ⋮ (top-right menu) → Custom
-   repositories → Repository: `https://github.com/guybw/Salus_EV_Charger_to_HA`,
+1. Click the badge above, or search HACS for "Salus EV Charger" (if it isn't found,
+   add `https://github.com/guybw/Salus_EV_Charger_to_HA` as a custom repository,
    category: Integration)
-2. Install "Salus EV Charger", then restart Home Assistant
+2. Download "Salus EV Charger", then restart Home Assistant
 
 ### Manual
 
