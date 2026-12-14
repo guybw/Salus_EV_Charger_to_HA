@@ -7,16 +7,23 @@ from typing import Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_THING_NAME, DOMAIN
+from .const import DOMAIN
 from .coordinator import SalusDataUpdateCoordinator
-from .shadow_helpers import connector
+from .entity import SalusEntity
+from .shadow_helpers import connector, flat
 
 CONNECTOR = "connector_1"
+
+
+def _as_bool(value: Any) -> bool | None:
+    """0/1 to off/on; a missing value stays unknown instead of reading as off."""
+    if value is None or value == "":
+        return None
+    return bool(value)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -25,10 +32,9 @@ class SalusSwitchEntityDescription(SwitchEntityDescription):
 
     is_on_fn: Callable[[dict[str, Any]], bool | None]
     desired_property: str
-    # Whether the write value needs to be wrapped as {"connector_1": value}
-    # (confirmed for SetOffPeakScheduleOn from an observed shadow write;
-    # inferred for SetChargingOn by analogy with its reported-state shape,
-    # not yet directly confirmed -- verify the first time you use it).
+    # Whether the write value needs to be wrapped as {"connector_1": value}.
+    # Confirmed for both switches from writes Salus's app/cloud made to the
+    # shadow's desired state (e.g. SetChargingOn reset to 0 on unplug).
     connector_scoped_write: bool = True
 
 
@@ -37,15 +43,34 @@ SWITCH_DESCRIPTIONS: tuple[SalusSwitchEntityDescription, ...] = (
         key="charging_on",
         translation_key="charging_on",
         name="Charging",
-        is_on_fn=lambda p: bool(connector(p, "ep0:sCharger:ChargingOn")),
+        is_on_fn=lambda p: _as_bool(connector(p, "ep0:sCharger:ChargingOn")),
         desired_property="ep0:sCharger:SetChargingOn",
     ),
     SalusSwitchEntityDescription(
         key="off_peak_schedule_on",
         translation_key="off_peak_schedule_on",
         name="Off-Peak Schedule",
-        is_on_fn=lambda p: bool(connector(p, "ep0:sCharger:OffPeakScheduleOn")),
+        is_on_fn=lambda p: _as_bool(connector(p, "ep0:sCharger:OffPeakScheduleOn")),
         desired_property="ep0:sCharger:SetOffPeakScheduleOn",
+    ),
+    # Flat 0/1 writes, as the Salus app sends them (seen in the desired state).
+    SalusSwitchEntityDescription(
+        key="plug_and_charge",
+        translation_key="plug_and_charge",
+        name="Plug and Charge",
+        entity_category=EntityCategory.CONFIG,
+        is_on_fn=lambda p: _as_bool(flat(p, "ep0:sCharger:IsPlugAndCharge")),
+        desired_property="ep0:sCharger:SetIsPlugAndCharge",
+        connector_scoped_write=False,
+    ),
+    SalusSwitchEntityDescription(
+        key="randomised_delay",
+        translation_key="randomised_delay",
+        name="Randomised Delay",
+        entity_category=EntityCategory.CONFIG,
+        is_on_fn=lambda p: _as_bool(flat(p, "ep0:sCharger:IsRandomisedDelay")),
+        desired_property="ep0:sCharger:SetIsRandomisedDelay",
+        connector_scoped_write=False,
     ),
 )
 
@@ -60,11 +85,10 @@ async def async_setup_entry(
     )
 
 
-class SalusSwitch(CoordinatorEntity[SalusDataUpdateCoordinator], SwitchEntity):
+class SalusSwitch(SalusEntity, SwitchEntity):
     """A control switch that writes to the charger's desired shadow state."""
 
     entity_description: SalusSwitchEntityDescription
-    _attr_has_entity_name = True
 
     def __init__(
         self,
@@ -72,19 +96,12 @@ class SalusSwitch(CoordinatorEntity[SalusDataUpdateCoordinator], SwitchEntity):
         entry: ConfigEntry,
         description: SalusSwitchEntityDescription,
     ) -> None:
-        super().__init__(coordinator)
+        super().__init__(coordinator, entry, description.key)
         self.entity_description = description
-        thing_name = entry.data[CONF_THING_NAME]
-        self._attr_unique_id = f"{thing_name}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, thing_name)},
-            name="Salus EV Charger",
-            manufacturer="Salus",
-        )
 
     @property
     def is_on(self) -> bool | None:
-        return self.entity_description.is_on_fn(self.coordinator.data or {})
+        return self.entity_description.is_on_fn(self.properties)
 
     def _desired_value(self, turn_on: bool) -> Any:
         value = 1 if turn_on else 0

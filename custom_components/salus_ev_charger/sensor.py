@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -13,21 +14,50 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
+    EntityCategory,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
     UnitOfEnergy,
     UnitOfPower,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
-from .const import CONF_THING_NAME, DOMAIN
+from .const import DOMAIN
 from .coordinator import SalusDataUpdateCoordinator
+from .entity import SalusEntity
 from .shadow_helpers import connector as _connector
 from .shadow_helpers import flat as _flat
 from .shadow_helpers import meter as _meter
+
+
+SESSION_START = "ep0:sCharger:SectionStartDateTime"
+SESSION_END = "ep0:sCharger:SectionEndDateTime"
+
+
+def _timestamp(value: Any) -> datetime | None:
+    """Parse the shadow's ISO timestamps ("" means not set)."""
+    if not value or not isinstance(value, str):
+        return None
+    return dt_util.parse_datetime(value)
+
+
+def _session_start(p: dict[str, Any]) -> datetime | None:
+    return _timestamp(_connector(p, SESSION_START))
+
+
+def _session_duration(p: dict[str, Any]) -> int | None:
+    """Minutes from session start to session end, or to now while it's running.
+
+    Matches the "duration of charge" the Salus app shows.
+    """
+    start = _session_start(p)
+    if start is None:
+        return None
+    end = _timestamp(_connector(p, SESSION_END)) or dt_util.utcnow()
+    return max(0, int((end - start).total_seconds() // 60))
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -48,9 +78,11 @@ SENSOR_DESCRIPTIONS: tuple[SalusSensorEntityDescription, ...] = (
         value_fn=lambda p: _meter(p, "Power"),
     ),
     SalusSensorEntityDescription(
+        # The current/last charging session's energy (the app's "charged this
+        # session"); it resets each session, which TOTAL_INCREASING handles.
         key="energy",
         translation_key="energy",
-        name="Energy",
+        name="Session Energy",
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -87,6 +119,23 @@ SENSOR_DESCRIPTIONS: tuple[SalusSensorEntityDescription, ...] = (
         value_fn=lambda p: _connector(p, "ep0:sCharger:Availability"),
     ),
     SalusSensorEntityDescription(
+        key="session_start",
+        translation_key="session_start",
+        name="Session Start",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=_session_start,
+    ),
+    SalusSensorEntityDescription(
+        key="session_duration",
+        translation_key="session_duration",
+        name="Session Duration",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_unit_of_measurement=UnitOfTime.HOURS,
+        suggested_display_precision=1,
+        value_fn=_session_duration,
+    ),
+    SalusSensorEntityDescription(
         key="error_code",
         translation_key="error_code",
         name="Error Code",
@@ -99,6 +148,13 @@ SENSOR_DESCRIPTIONS: tuple[SalusSensorEntityDescription, ...] = (
         name="Error Info",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda p: _flat(p, "ep0:sCharger:ErrorInfo"),
+    ),
+    SalusSensorEntityDescription(
+        key="error_message",
+        translation_key="error_message",
+        name="Error Message",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda p: _flat(p, "ep0:sCharger:ErrorMsg"),
     ),
     SalusSensorEntityDescription(
         key="software_version",
@@ -166,11 +222,10 @@ async def async_setup_entry(
     )
 
 
-class SalusSensor(CoordinatorEntity[SalusDataUpdateCoordinator], SensorEntity):
+class SalusSensor(SalusEntity, SensorEntity):
     """A single read-only sensor sourced from the charger's device shadow."""
 
     entity_description: SalusSensorEntityDescription
-    _attr_has_entity_name = True
 
     def __init__(
         self,
@@ -178,16 +233,9 @@ class SalusSensor(CoordinatorEntity[SalusDataUpdateCoordinator], SensorEntity):
         entry: ConfigEntry,
         description: SalusSensorEntityDescription,
     ) -> None:
-        super().__init__(coordinator)
+        super().__init__(coordinator, entry, description.key)
         self.entity_description = description
-        thing_name = entry.data[CONF_THING_NAME]
-        self._attr_unique_id = f"{thing_name}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, thing_name)},
-            name="Salus EV Charger",
-            manufacturer="Salus",
-        )
 
     @property
     def native_value(self) -> Any:
-        return self.entity_description.value_fn(self.coordinator.data or {})
+        return self.entity_description.value_fn(self.properties)

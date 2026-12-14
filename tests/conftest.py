@@ -49,6 +49,14 @@ PROPERTIES = {
     "ep0:sCharger:LoadCurtailmentStatus": 0,
     "ep0:sCharger:TransactionId": {"connector_1": 42},
     "ep0:sCharger:OTAStatus_d": "Idle",
+    "ep0:sCharger:ErrorMsg": "",
+    "ep0:sCharger:SectionStartDateTime": {"connector_1": "2026-11-27T19:56:12.000Z"},
+    "ep0:sCharger:SectionEndDateTime": {"connector_1": ""},
+    "ep0:sCharger:ModelIdentifier": "SALV7TU01",
+    "ep0:sCharger:SerialNumber": "202507SALV7TU01TEST0001",
+    "ep0:sCharger:NFCCards": [],
+    "ep0:sCharger:IsPlugAndCharge": 1,
+    "ep0:sCharger:IsRandomisedDelay": 0,
 }
 
 

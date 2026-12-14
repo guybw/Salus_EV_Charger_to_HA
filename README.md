@@ -34,12 +34,20 @@ one real trade-off that comes with that choice.
 
 ## Features
 
-**Sensors:** power, energy, charger current, household current (CT clamp, if fitted),
-charging status, availability, error code & info, firmware version, max charging
-current supported, load curtailment status, transaction ID, OTA update status.
+**Sensors:** power, session energy, session start & duration (matching the app's
+"charged this session" and "duration of charge"), charger current, household current
+(CT clamp, if fitted), charging status, availability, error code, info & message,
+firmware version, max charging current supported, load curtailment status,
+transaction ID, OTA update status.
 
-**Controls:** charging on/off, off-peak schedule on/off, max charging current
-(dynamic slider up to your charger's supported maximum), connector lock/unlock.
+**Controls:** charging on/off, off-peak schedule on/off, plug and charge on/off,
+randomised delay on/off, static load management
+(max charging current — a slider up to your charger's supported maximum), charger
+lock/unlock (as in the app, locking takes the charger out of service rather than
+locking the cable, and it's only available while no car is plugged in).
+
+**Diagnostics:** a standard "Download diagnostics" file for bug reports, with your
+email, login token and the charger's serial number removed.
 
 **Configurable poll interval** — 30–300 seconds, adjustable from the integration's
 options page after setup.
@@ -90,9 +98,8 @@ storage) — never your password.
   source so far — tracked as an open question, also in [issues](../../issues).
 - **Cloud-dependent.** This polls Salus's AWS backend, not the charger directly on
   your LAN. Requires internet access to function.
-- A couple of the write-control formats (charging on/off, connector lock) were
-  inferred by analogy with confirmed ones rather than directly observed — they've
-  worked reliably in a week of testing, but flagging it for transparency.
+- Every control sends the same command format Salus's own app and cloud use, as
+  seen in the charger's cloud state.
 
 ## Contributing / Issues
 
