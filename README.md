@@ -1,14 +1,15 @@
 # Salus EV Charger for Home Assistant
 
 A Home Assistant custom integration for the **Salus EVT7UK** 7kW Type 2 tethered EV
-charger — live power/energy monitoring, charging status, and remote control
-(start/stop, max current, off-peak schedule, connector lock), all without disturbing
-the official Salus app or the charger's own connection to Salus's cloud.
+charger — live power and session energy monitoring, charging status, and remote
+control (start/stop, static load management, off-peak schedule, plug and charge,
+randomised delay, charger lock), all without disturbing the official Salus app or the
+charger's own connection to Salus's cloud.
 
-> **⚠️ Early release.** This has been running reliably on one charger for about a
-> week, but it's new and unofficial. If something doesn't work, or you'd like a
-> feature that isn't here yet, please [open an issue](../../issues) — bug reports and
-> feature requests are very welcome.
+Stable and in daily use since September 2026. Every control sends the same command
+the Salus app sends, confirmed against a real charger, and each release is checked
+by an automated test suite plus Home Assistant's and HACS's validation. Requires
+Home Assistant 2025.8 or newer.
 
 ## Is this for you?
 
@@ -109,16 +110,18 @@ storage) — never your password.
   source so far — tracked as an open question, also in [issues](../../issues).
 - **Cloud-dependent.** This polls Salus's AWS backend, not the charger directly on
   your LAN. Requires internet access to function.
-- Every control sends the same command format Salus's own app and cloud use, as
-  seen in the charger's cloud state.
+- **Off-peak schedule times** can't be changed from Home Assistant yet. You can turn
+  the schedule on and off here, but set its start and end times in the Salus app.
+- **One charger per Salus account.** If your account has more than one charger, only
+  the first is added.
 
 ## Contributing / Issues
 
-This is a first release scoped to what one person's charger and testing could cover.
-If you hit a bug, want a feature (more entities, faster local access if that ever
-becomes possible, support for a different charger model on the same platform), please
-[open an issue](../../issues) — reports from other charger models/regions are
-especially useful for figuring out how much of this generalizes.
+Bug reports and feature requests are welcome: please [open an issue](../../issues).
+For a bug, attach the diagnostics file (Settings → Devices & Services → Salus EV
+Charger → ⋮ → Download diagnostics); your email, login token and the charger's serial
+number are removed from it automatically. Reports from other charger models or regions
+on the same platform are especially useful.
 
 ## Disclaimer
 
@@ -140,6 +143,7 @@ EVT7UK Home Assistant integration, SalusConnect EV charger Home Assistant, Salus
 smart EV charger Home Assistant, Salus 7kW EV charger Home Assistant, Salus Type 2
 tethered EV charger Home Assistant, Uleeco EV charger Home Assistant, Vaylen EV
 charger Home Assistant, HACS Salus EV charger, HACS EV charger integration, Home
+Assistant Marketplace Salus EV charger, Home
 Assistant wallbox integration UK, Salus EVT7UK API, Salus EVT7UK custom component,
 EV charger AWS Cognito Home Assistant, EV charger AWS IoT Home Assistant Device
 Shadow.
