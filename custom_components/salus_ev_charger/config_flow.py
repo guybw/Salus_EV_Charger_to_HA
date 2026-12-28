@@ -24,14 +24,22 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+PASSWORD_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+)
+
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_EMAIL): str,
-        vol.Required(CONF_PASSWORD): str,
+        vol.Required(CONF_EMAIL): selector.TextSelector(
+            selector.TextSelectorConfig(
+                type=selector.TextSelectorType.EMAIL, autocomplete="username"
+            )
+        ),
+        vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
     }
 )
 
-STEP_REAUTH_DATA_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): str})
+STEP_REAUTH_DATA_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR})
 
 
 class SalusEvChargerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):

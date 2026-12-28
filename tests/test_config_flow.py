@@ -122,3 +122,18 @@ async def test_options_flow(hass, setup_integration) -> None:
     # The entry reloads with the new interval.
     coordinator = hass.data[DOMAIN][entry.entry_id]
     assert coordinator.update_interval.total_seconds() == 120
+
+
+def test_password_fields_are_secret() -> None:
+    """Both password fields use a password selector, so the UI masks them."""
+    from homeassistant.helpers import selector
+
+    from custom_components.salus_ev_charger.config_flow import (
+        STEP_REAUTH_DATA_SCHEMA,
+        STEP_USER_DATA_SCHEMA,
+    )
+
+    for schema in (STEP_USER_DATA_SCHEMA, STEP_REAUTH_DATA_SCHEMA):
+        field = next(v for k, v in schema.schema.items() if k == CONF_PASSWORD)
+        assert isinstance(field, selector.TextSelector)
+        assert field.config["type"] == selector.TextSelectorType.PASSWORD

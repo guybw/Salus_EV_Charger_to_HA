@@ -97,8 +97,8 @@ from an **AWS IoT Device Shadow** — the same data source the app's own dashboa
 uses. Controls write to the shadow's `desired` state, which the charger picks up over
 its existing OCPP connection to Salus, exactly like tapping a button in the app does.
 Nothing about the charger's configuration or its connection to Salus is touched. Only
-a Cognito **refresh token** is stored (in Home Assistant's encrypted config entry
-storage) — never your password.
+a Cognito **refresh token** is stored (in Home Assistant's config entry storage,
+under `.storage` in your config folder) — never your password.
 
 ## Limitations
 
