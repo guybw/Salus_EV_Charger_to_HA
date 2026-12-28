@@ -63,7 +63,8 @@ async def test_all_entities_share_one_device(hass, setup_integration) -> None:
     assert len(entries) == 17 + 4 + 1 + 1  # sensors (incl. voltage) + switches + number + lock
     assert len({e.device_id for e in entries}) == 1
 
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, THING_NAME)})
+    device = dr.async_get(hass).async_get(entries[0].device_id)
+    assert (DOMAIN, THING_NAME) in device.identifiers
     assert device.manufacturer == "Salus"
     assert device.model == "SALV7TU01"
     assert device.serial_number == "202507SALV7TU01TEST0001"

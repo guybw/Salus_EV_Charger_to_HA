@@ -1,4 +1,7 @@
-pytest-homeassistant-custom-component==0.13.356
+pytest-homeassistant-custom-component==0.13.375
 pytest-timeout
 boto3>=1.34.0
 pycognito>=2024.5.1
+# Home Assistant doesn't pin this itself, and habluetooth 10 removed
+# recover_adapter, which the test harness patches. Matches HA 2026.10.4.
+habluetooth==7.1.2
